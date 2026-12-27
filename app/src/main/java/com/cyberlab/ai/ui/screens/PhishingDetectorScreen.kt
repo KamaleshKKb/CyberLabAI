@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -18,6 +19,7 @@ import com.cyberlab.ai.util.PhishingResult
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PhishingDetectorScreen(nav: NavController) {
+    val ctx = LocalContext.current
     var url by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<PhishingResult?>(null) }
 
@@ -44,7 +46,11 @@ fun PhishingDetectorScreen(nav: NavController) {
             )
             Spacer(Modifier.height(12.dp))
             Button(
-                onClick = { result = PhishingDetector.analyze(url) },
+                onClick = {
+                    val r = PhishingDetector.analyze(url)
+                    result = r
+                    HistoryManager.add(ctx, "Phishing Check (${r.risk}/100)", url.take(60))
+                },
                 colors = ButtonDefaults.buttonColors(containerColor = CyberCyan, contentColor = CyberBg)
             ) { Text("Analyze") }
 
@@ -59,6 +65,8 @@ fun PhishingDetectorScreen(nav: NavController) {
                             Spacer(Modifier.height(8.dp))
                             r.reasons.forEach { Text("• $it", color = CyberText, fontSize = 13.sp) }
                         }
+                        val summary = "URL: $url\nRisk: ${r.risk}/100\nVerdict: ${r.verdict}\nReasons: ${r.reasons.joinToString("; ")}"
+                        CopyShareRow(summary)
                     }
                 }
             }
