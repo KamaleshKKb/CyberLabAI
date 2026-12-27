@@ -6,7 +6,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -22,18 +22,32 @@ data class ModuleItem(val title: String, val desc: String, val route: String, va
 val modules = listOf(
     ModuleItem("AI Assistant", "Ask security questions", "ai", Icons.Default.Psychology, CyberCyan),
     ModuleItem("Device Info", "IP, Wi-Fi, MAC", "device", Icons.Default.PhoneAndroid, CyberGreen),
-    ModuleItem("Network Scanner", "Scan your local network", "network", Icons.Default.WifiTethering, CyberPurple),
+    ModuleItem("Network & Port Scanner", "Scan own subnet + ports", "network", Icons.Default.WifiTethering, CyberPurple),
+    ModuleItem("Local Lab Guide", "নিরাপদ প্র্যাকটিস সেটআপ", "labguide", Icons.Default.Science, CyberGreen),
+    ModuleItem("Password Generator", "Secure random passwords", "passgen", Icons.Default.Key, CyberCyan),
+    ModuleItem("Wi-Fi Security Audit", "SSID, Security, Signal", "wifiaudit", Icons.Default.Wifi, CyberPurple),
+    ModuleItem("Subnet / CIDR Calculator", "Network range calculator", "subnet", Icons.Default.Dns, CyberGreen),
+    ModuleItem("SSL / TLS Checker", "Certificate info & TLS", "tls", Icons.Default.Lock, CyberCyan),
+    ModuleItem("HTTP Security Headers", "OWASP headers check", "headers", Icons.Default.Security, CyberPurple),
+    ModuleItem("File / APK Checksum", "Verify SHA-256 & MD5", "filehash", Icons.Default.Folder, CyberGreen),
     ModuleItem("Password Analyzer", "AI strength check", "password", Icons.Default.Password, CyberCyan),
     ModuleItem("Phishing Detector", "URL risk analysis", "phishing", Icons.Default.Link, CyberPurple),
     ModuleItem("Hash Tool", "MD5, SHA-1/256/512", "hash", Icons.Default.Tag, CyberGreen),
     ModuleItem("Encoding", "Base64, Hex, URL", "encoding", Icons.Default.Code, CyberCyan),
-    ModuleItem("Learn", "Lessons + quiz", "learn", Icons.Default.School, CyberPurple),
+    ModuleItem("Recent History", "সাম্প্রতিক কাজের তালিকা", "history", Icons.Default.History, CyberPurple),
+    ModuleItem("Learn", "Lessons", "learn", Icons.Default.School, CyberPurple),
     ModuleItem("Legal", "Terms & notice", "legal", Icons.Default.Gavel, CyberMuted)
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(nav: NavController) {
+    var query by remember { mutableStateOf("") }
+    val filtered = remember(query) {
+        if (query.isBlank()) modules
+        else modules.filter { it.title.contains(query, true) || it.desc.contains(query, true) }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -54,8 +68,26 @@ fun HomeScreen(nav: NavController) {
             Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Modules", color = CyberCyan, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            modules.forEach { m ->
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text("Search modules...", color = CyberMuted) },
+                leadingIcon = { Icon(Icons.Default.Search, null, tint = CyberMuted) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = CyberText,
+                    unfocusedTextColor = CyberText,
+                    focusedBorderColor = CyberCyan,
+                    unfocusedBorderColor = Color(0xFF1E2540),
+                    focusedContainerColor = CyberSurface,
+                    unfocusedContainerColor = CyberSurface
+                )
+            )
+
+            Text("Modules (${filtered.size})", color = CyberCyan, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+
+            filtered.forEach { m ->
                 Card(
                     onClick = { nav.navigate(m.route) },
                     colors = CardDefaults.cardColors(containerColor = CyberSurface)
