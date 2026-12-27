@@ -17,7 +17,7 @@ fun CyberLabApp() {
                 onDismissRequest = { },
                 confirmButton = { TextButton(onClick = { showLegal = false }) { Text("I Understand", color = CyberCyan) } },
                 title = { Text("Educational Use Only", color = CyberText) },
-                text = { Text("CyberLab AI is built for learning security concepts. All scanning is restricted to networks and devices you own or have written permission to test. Attacking others is illegal.", color = CyberText) },
+                text = { Text("CyberLab AI is built for learning security concepts. All scanning is restricted to networks and devices you own or have written permission to test.", color = CyberText) },
                 containerColor = MaterialTheme.colorScheme.surface
             )
         }
@@ -27,6 +27,14 @@ fun CyberLabApp() {
             composable("home") { HomeScreen(nav) }
             composable("device") { DeviceInfoScreen(nav) }
             composable("network") { NetworkScannerScreen(nav) }
+            composable("labguide") { LabGuideScreen(nav) }
+            composable("passgen") { PasswordGeneratorScreen(nav) }
+            composable("wifiaudit") { WifiAuditScreen(nav) }
+            composable("subnet") { SubnetCalculatorScreen(nav) }
+            composable("tls") { TlsCheckerScreen(nav) }
+            composable("headers") { HeaderCheckerScreen(nav) }
+            composable("filehash") { FileHashScreen(nav) }
+            composable("history") { HistoryScreen(nav) }
             composable("hash") { HashToolScreen(nav) }
             composable("encoding") { EncodingToolScreen(nav) }
             composable("password") { PasswordAnalyzerScreen(nav) }
