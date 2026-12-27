@@ -58,33 +58,33 @@ fun TlsCheckScreen(nav: NavController) {
                     val session = socket.session
                     val cert = session.peerCertificates.firstOrNull() as? X509Certificate
 
-                    res += "Domain" to host
-                    res += "TLS Protocol" to session.protocol
-                    res += "Cipher Suite" to session.cipherSuite
+                    res.add("Domain" to host)
+                    res.add("TLS Protocol" to session.protocol)
+                    res.add("Cipher Suite" to session.cipherSuite)
 
                     if (cert != null) {
-                        res += "Subject" to cert.subjectDN.name
-                        res += "Issuer" to cert.issuerDN.name
-                        res += "Serial Number" to cert.serialNumber
-                        res += "Signature Algorithm" to cert.sigAlgName
-                        res += "Public Key" to "${cert.publicKey.algorithm}"
-                        res += "Valid From" to cert.notBefore.toString()
-                        res += "Valid Until" to cert.notAfter.toString()
+                        res.add("Subject" to cert.subjectDN.name)
+                        res.add("Issuer" to cert.issuerDN.name)
+                        res.add("Serial Number" to cert.serialNumber)
+                        res.add("Signature Algorithm" to cert.sigAlgName)
+                        res.add("Public Key" to cert.publicKey.algorithm)
+                        res.add("Valid From" to cert.notBefore.toString())
+                        res.add("Valid Until" to cert.notAfter.toString())
                         val validity = try {
                             cert.checkValidity()
                             "✅ সার্টিফিকেট বৈধ (Valid)"
                         } catch (_: Exception) {
-                            "❌ মেয়াদোত্তীর্ণ বা এখনো বৈধ নয় (Invalid/Expired)"
+                            "❌ মেয়াদোত্তীর্ণ বা এখনো বৈধ নয়"
                         }
-                        res += "Validity Status" to validity
+                        res.add("Validity Status" to validity)
                     }
                 } catch (e: Exception) {
-                    res += "Error" to (e.message ?: "TLS connection failed")
+                    res.add("Error" to (e.message ?: "TLS connection failed"))
                 } finally {
                     try { socket?.close() } catch (_: Exception) {}
                 }
             }
-            result = res
+            result = res.toList()
             loading = false
         }
     }
@@ -123,7 +123,9 @@ fun TlsCheckScreen(nav: NavController) {
             ) { Text(if (loading) "Checking..." else "Check TLS Certificate") }
 
             Spacer(Modifier.height(16.dp))
-            result.forEach { (k, v) ->
+            result.forEach { pair ->
+                val k = pair.first
+                val v = pair.second
                 val isError = k == "Error" || v.contains("❌")
                 Card(Modifier.padding(vertical = 4.dp), colors = CardDefaults.cardColors(containerColor = CyberSurface)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp)) {
