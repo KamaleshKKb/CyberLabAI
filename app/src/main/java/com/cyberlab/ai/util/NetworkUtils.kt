@@ -37,34 +37,23 @@ object NetworkUtils {
         val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
             ?: return "Unknown"
         val info = wm.connectionInfo ?: return "Unknown"
-        val caps = (info.capabilities ?: "").uppercase()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val type = try { info.currentSecurityType } catch (_: Exception) { -1 }
-            when (type) {
-                WifiInfo.SECURITY_TYPE_OPEN -> return "Open (Unsafe)"
-                WifiInfo.SECURITY_TYPE_WEP -> return "WEP (Weak)"
-                WifiInfo.SECURITY_TYPE_PSK -> {
-                    return if (caps.contains("WPA3")) "WPA3/WPA2-PSK (Strong)" else "WPA2-PSK (Good)"
-                }
-                WifiInfo.SECURITY_TYPE_EAP -> {
-                    return if (caps.contains("WPA3")) "WPA3-Enterprise (Strong)" else "WPA2-Enterprise (Good)"
-                }
-                WifiInfo.SECURITY_TYPE_SAE -> return "WPA3-SAE (Strong)"
-                WifiInfo.SECURITY_TYPE_OWE -> return "OWE (Enhanced Open)"
-                WifiInfo.SECURITY_TYPE_EAP_WPA2_WPA3_PSK -> return "WPA2/WPA3-PSK (Strong)"
-                WifiInfo.SECURITY_TYPE_EAP_WPA3_ENTERPRISE -> return "WPA3-Enterprise (Strong)"
-                WifiInfo.SECURITY_TYPE_UNKNOWN -> { /* fallback */ }
+            return when (type) {
+                WifiInfo.SECURITY_TYPE_OPEN -> "Open (Unsafe)"
+                WifiInfo.SECURITY_TYPE_WEP -> "WEP (Weak)"
+                WifiInfo.SECURITY_TYPE_PSK -> "WPA2-PSK (Good)"
+                WifiInfo.SECURITY_TYPE_EAP -> "WPA2-Enterprise (Good)"
+                WifiInfo.SECURITY_TYPE_SAE -> "WPA3-SAE (Strong)"
+                WifiInfo.SECURITY_TYPE_OWE -> "OWE (Enhanced Open)"
+                WifiInfo.SECURITY_TYPE_EAP_WPA3_ENTERPRISE -> "WPA3-Enterprise (Strong)"
+                WifiInfo.SECURITY_TYPE_UNKNOWN -> "Unknown"
+                else -> "Unknown"
             }
         }
 
-        return when {
-            caps.contains("WPA3") -> "WPA3 (Strong)"
-            caps.contains("WPA2") -> "WPA2 (Good)"
-            caps.contains("WPA") -> "WPA (Old)"
-            caps.contains("WEP") -> "WEP (Weak)"
-            else -> "Open / Unknown (Unsafe)"
-        }
+        return "Secured / Unknown (Android 11+ needs for exact type)"
     }
 
     @Suppress("DEPRECATION")
