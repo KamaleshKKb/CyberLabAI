@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -19,7 +20,14 @@ import com.cyberlab.ai.util.HashUtils
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HashToolScreen(nav: NavController) {
+    val ctx = LocalContext.current
     var input by remember { mutableStateOf("") }
+
+    LaunchedEffect(input) {
+        if (input.isNotBlank()) {
+            HistoryManager.add(ctx, "Hash Tool", input.take(60))
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -50,6 +58,7 @@ fun HashToolScreen(nav: NavController) {
                             Text(algo, color = CyberCyan, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(4.dp))
                             Text(hash, color = CyberText, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                            CopyShareRow("$algo: $hash")
                         }
                     }
                 }
