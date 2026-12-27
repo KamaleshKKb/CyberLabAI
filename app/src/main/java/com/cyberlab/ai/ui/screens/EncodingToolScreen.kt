@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -19,7 +20,15 @@ import com.cyberlab.ai.util.EncodingUtils
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EncodingToolScreen(nav: NavController) {
+    val ctx = LocalContext.current
     var input by remember { mutableStateOf("") }
+
+    LaunchedEffect(input) {
+        if (input.isNotBlank()) {
+            HistoryManager.add(ctx, "Encoding Tool", input.take(60))
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -54,6 +63,7 @@ fun EncodingToolScreen(nav: NavController) {
                     Column(Modifier.padding(16.dp)) {
                         Text(label, color = CyberCyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         Text(value, color = CyberText, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                        CopyShareRow("$label: $value")
                     }
                 }
             }
