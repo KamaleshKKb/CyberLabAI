@@ -65,7 +65,7 @@ fun TlsCheckScreen(nav: NavController) {
                     if (cert != null) {
                         res.add("Subject" to cert.subjectDN.name)
                         res.add("Issuer" to cert.issuerDN.name)
-                        res.add("Serial Number" to cert.serialNumber)
+                        res.add("Serial Number" to cert.serialNumber.toString())
                         res.add("Signature Algorithm" to cert.sigAlgName)
                         res.add("Public Key" to cert.publicKey.algorithm)
                         res.add("Valid From" to cert.notBefore.toString())
@@ -74,9 +74,11 @@ fun TlsCheckScreen(nav: NavController) {
                             cert.checkValidity()
                             "✅ সার্টিফিকেট বৈধ (Valid)"
                         } catch (_: Exception) {
-                            "❌ মেয়াদোত্তীর্ণ বা এখনো বৈধ নয়"
+                            "❌ মেয়াদোত্তীর্ণ বা এখনো বৈধ নয় (Invalid/Expired)"
                         }
                         res.add("Validity Status" to validity)
+                    } else {
+                        res.add("Certificate" to "সার্টিফিকেট তথ্য পাওয়া যায়নি")
                     }
                 } catch (e: Exception) {
                     res.add("Error" to (e.message ?: "TLS connection failed"))
