@@ -1,14 +1,18 @@
 package com.cyberlab.ai.util
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
 import android.os.Build
+import androidx.core.content.ContextCompat
 import java.net.Inet4Address
 import java.net.NetworkInterface
 
 object NetworkUtils {
+
     fun getLocalIp(): String {
         try {
             NetworkInterface.getNetworkInterfaces().toList().forEach { ni ->
@@ -23,7 +27,7 @@ object NetworkUtils {
     fun getWifiSsid(context: Context): String {
         val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return "Unknown"
         @Suppress("DEPRECATION")
-        return wm.connectionInfo?.ssid?.trim('"') ?: "Unknown"
+        return try { wm.connectionInfo?.ssid?.trim('"') ?: "Unknown" } catch (_: Exception) { "Unknown" }
     }
 
     fun isConnected(context: Context): Boolean {
@@ -32,42 +36,69 @@ object NetworkUtils {
         return cm.activeNetworkInfo?.isConnected == true
     }
 
+    fun hasWifiPermission(context: Context): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.NEARBY_WIFI_DEVICES
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+        }
+    }
+
     @Suppress("DEPRECATION")
     fun getWifiSecurityType(context: Context): String {
+        if (!hasWifiPermission(context)) return "Permission Required"
         val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
             ?: return "Unknown"
-        val info = wm.connectionInfo ?: return "Unknown"
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val type = try { info.currentSecurityType } catch (_: Exception) { -1 }
-            return when (type) {
-                WifiInfo.SECURITY_TYPE_OPEN -> "Open (Unsafe)"
-                WifiInfo.SECURITY_TYPE_WEP -> "WEP (Weak)"
-                WifiInfo.SECURITY_TYPE_PSK -> "WPA2-PSK (Good)"
-                WifiInfo.SECURITY_TYPE_EAP -> "WPA2-Enterprise (Good)"
-                WifiInfo.SECURITY_TYPE_SAE -> "WPA3-SAE (Strong)"
-                WifiInfo.SECURITY_TYPE_OWE -> "OWE (Enhanced Open)"
-                WifiInfo.SECURITY_TYPE_EAP_WPA3_ENTERPRISE -> "WPA3-Enterprise (Strong)"
-                WifiInfo.SECURITY_TYPE_UNKNOWN -> "Unknown"
-                else -> "Unknown"
+        return try {
+            val info = wm.connectionInfo ?: return "Unknown"
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                when (info.currentSecurityType) {
+                    WifiInfo.SECURITY_TYPE_OPEN -> "Open (Unsafe)"
+                    WifiInfo.SECURITY_TYPE_WEP -> "WEP (Weak)"
+                    WifiInfo.SECURITY_TYPE_PSK -> "WPA2-PSK (Good)"
+                    WifiInfo.SECURITY_TYPE_EAP -> "WPA2-Enterprise (Good)"
+                    WifiInfo.SECURITY_TYPE_SAE -> "WPA3-SAE (Strong)"
+                    WifiInfo.SECURITY_TYPE_OWE -> "OWE (Enhanced Open)"
+                    WifiInfo.SECURITY_TYPE_EAP_WPA3_ENTERPRISE -> "WPA3-Enterprise (Strong)"
+                    else -> "Secured / Unknown"
+                }
+            } else {
+                "Secured / Unknown (Android 11+)"
             }
+        } catch (e: SecurityException) {
+            "SecurityException: অনুমতি দিন"
+        } catch (_: Exception) {
+            "Unknown"
         }
-
-        return "Secured / Unknown (Android 11+ needs for exact type)"
     }
 
     @Suppress("DEPRECATION")
     fun getWifiInfoList(context: Context): List<Pair<String, String>> {
-        val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-        val wi = wm?.connectionInfo
-        return listOf(
-            "SSID" to (wi?.ssid?.trim('"') ?: "Unknown"),
-            "BSSID" to (wi?.bssid ?: "Unavailable"),
-            "Security Type" to getWifiSecurityType(context),
-            "Link Speed" to "${wi?.linkSpeed ?: 0} Mbps",
-            "Signal Strength" to "${wi?.rssi ?: 0} dBm",
-            "Frequency" to "${wi?.frequency ?: 0} MHz",
-            "Local IP" to getLocalIp()
-        )
+        if (!hasWifiPermission(context)) {
+            return listOf("Permission" to "Wi-Fi তথ্য পেতে অনুমতি প্রয়োজন")
+        }
+        return try {
+            val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+            val wi = wm?.connectionInfo
+            listOf(
+                "SSID" to (wi?.ssid?.trim('"') ?: "Unknown"),
+                "BSSID" to (wi?.bssid ?: "Unavailable"),
+                "Security Type" to getWifiSecurityType(context),
+                "Link Speed" to "${wi?.linkSpeed ?: 0} Mbps",
+                "Signal Strength" to "${wi?.rssi ?: 0} dBm",
+                "Frequency" to "${wi?.frequency ?: 0} MHz",
+                "Local IP" to getLocalIp()
+            )
+        } catch (e: SecurityException) {
+            listOf("Error" to "SecurityException: Wi-Fi অনুমতি প্রয়োজন")
+        } catch (e: Exception) {
+            listOf("Error" to (e.message ?: "Wi-Fi তথ্য পাওয়া যায়নি"))
+        }
     }
 }
