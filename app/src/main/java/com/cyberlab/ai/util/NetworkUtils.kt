@@ -14,48 +14,66 @@ import java.net.NetworkInterface
 object NetworkUtils {
 
     fun getLocalIp(): String {
-        try {
+        return try {
             NetworkInterface.getNetworkInterfaces().toList().forEach { ni ->
                 ni.inetAddresses.toList().forEach { addr ->
-                    if (!addr.isLoopbackAddress && addr is Inet4Address) return addr.hostAddress ?: "Unknown"
+                    if (!addr.isLoopbackAddress && addr is Inet4Address) {
+                        return addr.hostAddress ?: "Unknown"
+                    }
                 }
             }
-        } catch (_: Exception) {}
-        return "Unavailable"
+            "Unavailable"
+        } catch (_: Throwable) {
+            "Unavailable"
+        }
     }
 
+    @Suppress("DEPRECATION")
     fun getWifiSsid(context: Context): String {
-        val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return "Unknown"
-        @Suppress("DEPRECATION")
-        return try { wm.connectionInfo?.ssid?.trim('"') ?: "Unknown" } catch (_: Exception) { "Unknown" }
+        return try {
+            val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+                ?: return "Unknown"
+            wm.connectionInfo?.ssid?.trim('"') ?: "Unknown"
+        } catch (_: Throwable) {
+            "Unknown"
+        }
     }
 
+    @Suppress("DEPRECATION")
     fun isConnected(context: Context): Boolean {
-        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
-        @Suppress("DEPRECATION")
-        return cm.activeNetworkInfo?.isConnected == true
+        return try {
+            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+                ?: return false
+            cm.activeNetworkInfo?.isConnected == true
+        } catch (_: Throwable) {
+            false
+        }
     }
 
     fun hasWifiPermission(context: Context): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.NEARBY_WIFI_DEVICES
-            ) == PackageManager.PERMISSION_GRANTED
-        } else {
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) == PackageManager.PERMISSION_GRANTED
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.NEARBY_WIFI_DEVICES
+                ) == PackageManager.PERMISSION_GRANTED
+            } else {
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.ACCESS_FINE_LOCATION
+                ) == PackageManager.PERMISSION_GRANTED
+            }
+        } catch (_: Throwable) {
+            false
         }
     }
 
     @Suppress("DEPRECATION")
     fun getWifiSecurityType(context: Context): String {
-        if (!hasWifiPermission(context)) return "Permission Required"
-        val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-            ?: return "Unknown"
         return try {
+            if (!hasWifiPermission(context)) return "Permission Required"
+            val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+                ?: return "Unknown"
             val info = wm.connectionInfo ?: return "Unknown"
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 when (info.currentSecurityType) {
@@ -69,23 +87,22 @@ object NetworkUtils {
                     else -> "Secured / Unknown"
                 }
             } else {
-                "Secured / Unknown (Android 11+)"
+                "Secured / Unknown"
             }
-        } catch (e: SecurityException) {
-            "SecurityException: অনুমতি দিন"
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             "Unknown"
         }
     }
 
     @Suppress("DEPRECATION")
     fun getWifiInfoList(context: Context): List<Pair<String, String>> {
-        if (!hasWifiPermission(context)) {
-            return listOf("Permission" to "Wi-Fi তথ্য পেতে অনুমতি প্রয়োজন")
-        }
         return try {
+            if (!hasWifiPermission(context)) {
+                return listOf("Permission" to "Wi-Fi তথ্য দেখতে অনুমতি দিন")
+            }
             val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-            val wi = wm?.connectionInfo
+                ?: return listOf("Error" to "Wi-Fi Manager পাওয়া যায়নি")
+            val wi = wm.connectionInfo
             listOf(
                 "SSID" to (wi?.ssid?.trim('"') ?: "Unknown"),
                 "BSSID" to (wi?.bssid ?: "Unavailable"),
@@ -95,10 +112,8 @@ object NetworkUtils {
                 "Frequency" to "${wi?.frequency ?: 0} MHz",
                 "Local IP" to getLocalIp()
             )
-        } catch (e: SecurityException) {
-            listOf("Error" to "SecurityException: Wi-Fi অনুমতি প্রয়োজন")
-        } catch (e: Exception) {
-            listOf("Error" to (e.message ?: "Wi-Fi তথ্য পাওয়া যায়নি"))
+        } catch (t: Throwable) {
+            listOf("Error" to (t.message ?: "Wi-Fi তথ্য পাওয়া যায়নি"))
         }
     }
 }
